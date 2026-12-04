@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Desk Buddy">
+<meta name="theme-color" content="#000000">
+<title>Desk Buddy</title>
+<style>
+:root{--eye:#ffb547;--eye2:#c96a10;--glow:rgba(255,160,40,.55)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#d8d0c4;overflow:hidden;font:16px/1.4 -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#stage{position:fixed;inset:0;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#eyes{display:flex;gap:13vmin;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.wrap{transition:transform .09s ease-in}
+.wrap.blink{transform:scaleY(.06)}
+.eye{width:25vmin;height:31vmin;border-radius:32%;transform-origin:50% 50%;
+ background:radial-gradient(circle at 50% 38%,#fff7de 0 16%,var(--eye) 46%,var(--eye2) 100%);
+ box-shadow:0 0 7vmin var(--glow),inset 0 0 2vmin rgba(255,255,255,.25);
+ transition:transform .3s,border-radius .3s,background .4s,box-shadow .4s,opacity .6s}
+.m-happy .eye{transform:scaleY(.48) translateY(-30%);border-radius:50% 50% 14% 14%}
+.m-listen{--eye:#62e4ff;--eye2:#127fa8;--glow:rgba(70,200,255,.55)}
+.m-listen .eye{transform:scale(1.08)}
+.m-think .eye{animation:pulse .8s infinite alternate}
+.m-talk #eyes{animation:bob .32s infinite alternate}
+.m-sad .l .eye{transform:rotate(-14deg) scaleY(.75);border-radius:30% 30% 45% 45%}
+.m-sad .r .eye{transform:rotate(14deg) scaleY(.75);border-radius:30% 30% 45% 45%}
+.m-sleepy .eye{transform:scaleY(.42);transform-origin:50% 100%;border-radius:45% 45% 30% 30%}
+.m-focus .eye{transform:scaleY(.78)}
+.m-surprise .eye{transform:scale(1.18)}
+.m-sleep .eye{transform:scaleY(.05);opacity:.35}
+.m-alarm{--eye:#ff6b5e;--eye2:#a3201a;--glow:rgba(255,80,60,.6)}
+.m-alarm #eyes{animation:shake .12s infinite alternate}
+@keyframes pulse{to{opacity:.65;transform:scale(.95)}}
+@keyframes bob{to{transform:translateY(-1.8vmin)}}
+@keyframes shake{to{transform:translateX(1.5vmin)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#sub{position:fixed;left:50%;bottom:calc(9vh + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(90vw,720px);text-align:center;font-size:clamp(16px,3.6vmin,26px);color:#efe6d6;opacity:.9;transition:opacity .6s;pointer-events:none}
+#sub:empty{opacity:0}
+#clock{position:fixed;top:calc(14px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));font-size:clamp(14px,2.6vmin,20px);opacity:.45;font-variant-numeric:tabular-nums;pointer-events:none}
+#timers{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:70vw;pointer-events:none}
+.chip{background:#1a1712;border:1px solid #3a3226;border-radius:999px;padding:5px 12px;font-size:14px;color:#f3c980;font-variant-numeric:tabular-nums;white-space:nowrap}
+#gear{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#d8d0c4;opacity:.3;font-size:22px}
+#hint{position:fixed;left:0;right:0;top:calc(50% + 24vmin);text-align:center;font-size:18px;opacity:.7;pointer-events:none}
+body.asleep #clock,body.asleep #gear{opacity:.12}
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;place-items:center;touch-action:auto;-webkit-user-select:text;user-select:text;z-index:5;padding:16px}
+#panel.open{display:grid}
+.card{background:#15130f;border:1px solid #352d22;border-radius:16px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.card h2{margin:0 0 12px;font-size:20px;color:#f6d79a}
+.card label{display:block;margin:12px 0 4px;font-size:14px;opacity:.8}
+.card input,.card select{width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid #3d3528;background:#0c0b09;color:#eee}
+.card .row{display:flex;gap:10px;align-items:center;margin-top:14px}
+.card .row input{width:auto}
+.card small{display:block;opacity:.6;margin-top:4px;font-size:13px}
+.card button{margin-top:16px;width:100%;min-height:44px;font-size:16px;border:0;border-radius:10px;background:#f0a63c;color:#1a1206;font-weight:600}
+</style>
+</head>
+<body class="m-sleep">
+<div id="stage">
+  <div id="eyes">
+    <div class="wrap l"><div class="eye"></div></div>
+    <div class="wrap r"><div class="eye"></div></div>
+  </div>
+</div>
+<div id="clock"></div>
+<div id="timers"></div>
+<div id="hint">Tap to wake me up</div>
+<div id="sub"></div>
+<button id="gear" aria-label="Settings">⚙</button>
+
+<div id="panel">
+  <div class="card">
+    <h2>Settings</h2>
+    <label for="fName">My name (also the wake word)</label>
+    <input id="fName" autocomplete="off">
+    <label for="fLang">Language I listen and speak in</label>
+    <select id="fLang">
+      <option value="en-IN">English (India)</option>
+      <option value="en-US">English (US)</option>
+      <option value="en-GB">English (UK)</option>
+      <option value="hi-IN">Hindi</option>
+      <option value="te-IN">Telugu</option>
+    </select>
+    <small>Built-in commands (time, timers, reminders, focus) understand English. Other languages go to the AI.</small>
+    <div class="row"><input type="checkbox" id="fAlways"><label for="fAlways" style="margin:0">Always listening (say my name first)</label></div>
+    <small>Uses more battery. Tap-to-talk is more reliable on iPhone.</small>
+    <label for="fKey">Gemini API key (optional, for any question)</label>
+    <input id="fKey" type="password" autocomplete="off" placeholder="Paste key here">
+    <small>Get a free key at aistudio.google.com/apikey. It's stored only on this phone.</small>
+    <label for="fModel">AI model</label>
+    <input id="fModel" autocomplete="off">
+    <button id="fSave">Save</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const body = document.body, eyes = $('#eyes'), sub = $('#sub'), wraps = document.querySelectorAll('.wrap');
+
+// ---------- settings ----------
+let S = {};
+try { S = JSON.parse(localStorage.getItem('deskbuddy') || '{}') || {}; } catch (e) { S = {}; }
+const def = { name: 'Buddy', lang: 'en-IN', always: false, key: '', model: 'gemini-flash-latest', timers: [] };
+for (const k in def) if (S[k] === undefined) S[k] = def[k];
+function save() { try { localStorage.setItem('deskbuddy', JSON.stringify(S)); } catch (e) {} }
+
+// ---------- state ----------
+let mood = 'sleep', started = false, sleeping = true, follow = false, listening = false, awake = false;
+let lastActive = Date.now(), subTimer = null;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function setMood(m) {
+  if (m === 'idle' && S.timers.some(t => t.kind === 'focus')) m = 'focus';
+  mood = m;
+  body.className = 'm-' + m + (sleeping ? ' asleep' : '');
+}
+function look(x, y) { eyes.style.transform = 'translate(' + (x * 9) + 'vmin,' + (y * 6) + 'vmin)'; }
+function show(t, keep) {
+  sub.textContent = t;
+  clearTimeout(subTimer);
+  if (!keep) subTimer = setTimeout(() => { sub.textContent = ''; }, 6000);
+}
+
+// ---------- blinking & looking around ----------
+function blink() {
+  if (mood !== 'sleep') {
+    wraps.forEach(w => w.classList.add('blink'));
+    setTimeout(() => wraps.forEach(w => w.classList.remove('blink')), 130);
+    if (Math.random() < .2) setTimeout(blink, 260);
+  }
+  setTimeout(blink, 2500 + Math.random() * 4000);
+}
+function wander() {
+  if (!follow) {
+    if (mood === 'idle' || mood === 'sleepy') {
+      if (Math.random() < .4) look(0, 0); else look(Math.random() * 2 - 1, Math.random() * 1.4 - .7);
+    } else if (mood === 'focus') look(0, .7);
+    else if (mood === 'think') look(.6, -.8);
+    else if (mood !== 'talk') look(0, 0);
+  }
+  setTimeout(wander, 1500 + Math.random() * 2500);
+}
+
+// ---------- sound ----------
+let ac = null;
+function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
+function beep(times) {
+  if (!ac) return;
+  for (let i = 0; i < times; i++) {
+    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + i * .35;
+    o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.4, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .25);
+    o.start(t0); o.stop(t0 + .3);
+  }
+}
+
+// ---------- speaking ----------
+function voice() {
+  if (!window.speechSynthesis) return null;
+  const vs = speechSynthesis.getVoices();
+  return vs.find(v => v.lang.replace('_', '-') === S.lang) || vs.find(v => v.lang.slice(0, 2) === S.lang.slice(0, 2)) || null;
+}
+function say(t, after) {
+  show(t);
+  const done = () => { setMood(sleeping ? 'sleep' : 'idle'); if (after) after(); else listenSoon(); };
+  if (!window.speechSynthesis) { setMood('talk'); setTimeout(done, 1800); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = S.lang; const v = voice(); if (v) u.voice = v;
+  u.rate = 1.05; u.pitch = 1.25;
+  u.onstart = () => setMood('talk');
+  u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
+}
+
+// ---------- listening ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, heard = '';
+function listen() {
+  if (!SR) { say("Voice input isn't available here. On iPhone, turn on Siri in Settings and use Safari."); return; }
+  if (listening || sleeping) return;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  heard = '';
+  rec = new SR(); rec.lang = S.lang; rec.interimResults = true; rec.continuous = false;
+  rec.onstart = () => { listening = true; if (!S.always || awake) { setMood('listen'); show('Listening…', true); } };
+  rec.onresult = e => {
+    let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+    heard = t; if (!S.always || awake) show('“' + t + '”', true);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { S.always = false; save(); show('I need microphone and speech permission.'); }
+  };
+  rec.onend = () => {
+    listening = false;
+    if (heard.trim()) handle(heard.trim());
+    else { if (!S.always || awake) show(''); awake = false; setMood('idle'); listenSoon(); }
+  };
+  try { rec.start(); } catch (e) { listening = false; }
+}
+function listenSoon() { if (S.always && started && !sleeping && document.visibilityState === 'visible') setTimeout(() => { if (!listening) listen(); }, 500); }
+
+// ---------- understanding ----------
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, sixty: 60 };
+function dur(t) {
+  if (/half an hour/.test(t)) return 1800;
+  const re = /\b(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|sixty)\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b/g;
+  let m, total = 0;
+  while ((m = re.exec(t))) { const n = isNaN(m[1]) ? NUM[m[1]] : parseFloat(m[1]); const u = m[2][0]; total += n * (u === 'h' ? 3600 : u === 'm' ? 60 : 1); }
+  return Math.round(total);
+}
+function spoken(s) {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = [];
+  if (h) p.push(h + (h === 1 ? ' hour' : ' hours'));
+  if (m) p.push(m + (m === 1 ? ' minute' : ' minutes'));
+  if (x && !h) p.push(x + (x === 1 ? ' second' : ' seconds'));
+  return p.join(' and ') || '0 seconds';
+}
+const timeStr = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const JOKES = ["Why do programmers prefer dark mode? Because light attracts bugs.",
+  "I told my phone a joke. It didn't laugh, but it did vibrate a little.",
+  "Why was the computer cold? It left its Windows open.",
+  "There are 10 kinds of people. Those who understand binary, and those who don't."];
+
+function local(t) {
+  if (/remind me/.test(t)) {
+    const s = dur(t);
+    const what = t.replace(/.*remind me( to)?/, '').replace(/\b(in|after)\b.*$/, '').trim() || 'your reminder';
+    if (!s) return 'When? Say something like: remind me to drink water in 20 minutes.';
+    addTimer(s, what, 'remind');
+    return "Okay, I'll remind you to " + what + ' in ' + spoken(s) + '.';
+  }
+  if (/\b(stop|cancel|enough|quiet)\b/.test(t)) {
+    const n = S.timers.length; S.timers = []; save(); drawTimers();
+    return n ? 'Okay, all timers cancelled.' : 'Okay.';
+  }
+  if (/how (long|much time)|time left|remaining/.test(t) && S.timers.length) {
+    const n = S.timers.slice().sort((a, b) => a.end - b.end)[0];
+    return spoken(Math.max(0, Math.round((n.end - Date.now()) / 1000))) + ' left on ' + n.label + '.';
+  }
+  if (/what(?:'s| is)? the time|what time|time is it/.test(t)) return "It's " + timeStr(new Date()) + '.';
+  if (/what(?:'s| is)? (the |today'?s )?date|what day is it/.test(t)) return 'Today is ' + new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) + '.';
+  if (/pomodoro|focus/.test(t)) {
+    const s = dur(t) || 1500; addTimer(s, 'focus', 'focus');
+    return 'Focus mode for ' + spoken(s) + ". I'll keep quiet. You've got this.";
+  }
+  if (/timer|countdown/.test(t) || (dur(t) && /\b(set|start)\b/.test(t))) {
+    const s = dur(t); if (!s) return 'For how long? Say: set a timer for 5 minutes.';
+    addTimer(s, 'timer', 'timer'); return 'Timer set for ' + spoken(s) + '.';
+  }
+  if (/joke/.test(t)) return pick(JOKES);
+  if (/good ?night|go to sleep|\bsleep\b/.test(t)) { setTimeout(() => goSleep(true), 2600); return 'Good night. Tap me when you need me.'; }
+  if (/your name|who are you/.test(t)) return "I'm " + S.name + ', your desk buddy.';
+  if (/thank/.test(t)) return pick(["You're welcome!", 'Anytime!', 'Happy to help!']);
+  if (/^(hi|hello|hey)\b/.test(t) && t.split(' ').length < 4) return pick(['Hi!', 'Hello there!', 'Hey! What can I do for you?']);
+  return null;
+}
+
+async function handle(raw) {
+  lastActive = Date.now();
+  let t = raw.toLowerCase().replace(/[.!?]/g, '').trim();
+  if (S.always && !awake) {
+    const n = S.name.toLowerCase(), i = t.indexOf(n);
+    if (i < 0) { setMood('idle'); listenSoon(); return; }
+    t = t.slice(i + n.length).replace(/^[\s,]+/, ''); raw = t;
+    if (!t) { awake = true; setMood('surprise'); say('Yes?', () => { setMood('idle'); listen(); }); return; }
+  }
+  awake = false;
+  const r = local(t);
+  if (r !== null) { say(r); return; }
+  if (!S.key) { setMood('sad'); setTimeout(() => say("I can do the time, timers, reminders and focus sessions. For other questions, add a free AI key in settings."), 700); return; }
+  setMood('think'); show('Thinking…', true);
+  try { say(await ask(raw)); }
+  catch (e) { setMood('sad'); setTimeout(() => say("I couldn't reach the AI. Check the internet, the key or the model name in settings."), 600); }
+}
+
+// ---------- AI (optional) ----------
+const hist = [];
+async function ask(q) {
+  hist.push({ role: 'user', parts: [{ text: q }] });
+  while (hist.length > 12) hist.splice(0, 2);
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(S.model) + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: 'You are ' + S.name + ', a cheerful little desk companion that lives on a phone with big glowing eyes. Reply in 1 to 3 short spoken sentences. No markdown, lists or emoji. Reply in the language the user speaks. Current time: ' + new Date().toString() }] },
+      contents: hist
+    })
+  });
+  if (!r.ok) { hist.pop(); throw new Error('HTTP ' + r.status); }
+  const j = await r.json();
+  const c = j.candidates && j.candidates[0], parts = c && c.content && c.content.parts;
+  const text = parts ? parts.map(p => p.text || '').join(' ').replace(/[*#_`]/g, '').trim() : '';
+  if (!text) { hist.pop(); throw new Error('empty'); }
+  hist.push({ role: 'model', parts: [{ text: text }] });
+  return text;
+}
+
+// ---------- timers & reminders ----------
+function addTimer(s, label, kind) { S.timers.push({ end: Date.now() + s * 1000, label: label, kind: kind }); save(); drawTimers(); }
+function mmss(ms) { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+function drawTimers() {
+  const now = Date.now(), box = $('#timers'); box.textContent = '';
+  S.timers.forEach(t => {
+    const c = document.createElement('span'); c.className = 'chip';
+    c.textContent = (t.kind === 'remind' ? '⏰ ' : t.kind === 'focus' ? 'Focus ' : t.kind === 'break' ? 'Break ' : '⏱ ') + mmss(t.end - now);
+    box.appendChild(c);
+  });
+}
+function fire(t) {
+  if (sleeping) goSleep(false, true);
+  setMood('alarm'); beep(3);
+  let msg;
+  if (t.kind === 'remind') msg = 'Reminder: ' + t.label + '!';
+  else if (t.kind === 'focus') { msg = 'Focus session done! Take a 5 minute break.'; addTimer(300, 'break', 'break'); }
+  else if (t.kind === 'break') msg = "Break's over. Ready for another focus session?";
+  else msg = "Time's up!";
+  setTimeout(() => say(msg), 1100);
+}
+
+// ---------- clock & idle tick ----------
+function tick() {
+  const now = new Date();
+  $('#clock').textContent = timeStr(now);
+  const due = S.timers.filter(t => t.end <= now.getTime());
+  if (due.length && started) { S.timers = S.timers.filter(t => t.end > now.getTime()); save(); due.forEach(fire); }
+  drawTimers();
+  const h = now.getHours();
+  if (started && !sleeping && mood === 'idle' && (h >= 23 || h < 6) && now - lastActive > 120000) setMood('sleepy');
+}
+
+// ---------- sleep, wake, keep screen on ----------
+let lock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) { keepAwake(); listenSoon(); } });
+
+function goSleep(on, quiet) {
+  sleeping = on; lastActive = Date.now();
+  if (on) { if (rec) try { rec.abort(); } catch (e) {} setMood('sleep'); show(''); }
+  else { setMood('surprise'); setTimeout(() => setMood('idle'), 600); if (!quiet) listenSoon(); }
+}
+function greet() {
+  const h = new Date().getHours();
+  return (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + "! I'm " + S.name + '. Tap me to talk.';
+}
+function start() {
+  started = true; $('#hint').remove(); unlockAudio(); keepAwake();
+  const de = document.documentElement;
+  if (de.requestFullscreen) de.requestFullscreen().catch(() => {});
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+  goSleep(false, true);
+  setTimeout(() => say(greet()), 700);
+}
+
+// ---------- touch ----------
+const stage = $('#stage');
+let down = null, moved = false;
+stage.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; moved = false; lastActive = Date.now(); });
+stage.addEventListener('pointermove', e => {
+  if (!down) return;
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 30) moved = true;
+  if (moved && !sleeping) { follow = true; look((e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2); if (mood === 'idle' || mood === 'sleepy') setMood('happy'); }
+});
+stage.addEventListener('pointerup', () => {
+  const dragged = moved; down = null; follow = false; lastActive = Date.now();
+  unlockAudio();
+  if (!started) { start(); return; }
+  if (sleeping) { goSleep(false); say(pick(['Hi again!', "I'm up!", 'Hello!'])); return; }
+  if (mood === 'alarm') { setMood('idle'); return; }
+  if (dragged) { say(pick(['Hehe, that tickles!', 'Wheee!', 'Again!'])); return; }
+  if (listening) {
+    if (S.always && !awake) { awake = true; setMood('listen'); show('Listening…', true); }
+    else { try { rec.stop(); } catch (e) {} }
+    return;
+  }
+  awake = true; listen();
+});
+
+// ---------- settings panel ----------
+const panel = $('#panel');
+$('#gear').addEventListener('click', () => {
+  $('#fName').value = S.name; $('#fLang').value = S.lang; $('#fAlways').checked = S.always;
+  $('#fKey').value = S.key; $('#fModel').value = S.model;
+  panel.classList.add('open');
+});
+panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
+$('#fSave').addEventListener('click', () => {
+  S.name = $('#fName').value.trim() || 'Buddy'; S.lang = $('#fLang').value; S.always = $('#fAlways').checked;
+  S.key = $('#fKey').value.trim(); S.model = $('#fModel').value.trim() || def.model;
+  save(); panel.classList.remove('open');
+  if (started) say('Saved. Call me ' + S.name + '.');
+});
+
+blink(); wander(); tick(); setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>
